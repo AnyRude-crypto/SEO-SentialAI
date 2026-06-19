@@ -67,12 +67,12 @@ async def store_content_node(state: SEOState) -> dict:
 
         # Store in ChromaDB
         result = store_page_content(url=url, text=text, metadata=metadata)
-        print(f"📦 Stored content for {url}: {result['chunks_stored']} chunks ({result['status']})")
+        print(f"[store_content] Stored content for {url}: {result['chunks_stored']} chunks ({result['status']})")
 
     except ImportError as e:
-        print(f"⚠️  Vector store not available (missing dependency): {e}")
+        print(f"[store_content] Vector store not available (missing dependency): {e}")
     except Exception as e:
         # Non-fatal — don't break the audit if storage fails
-        print(f"⚠️  Content storage failed (non-fatal): {e}")
+        print(f"[store_content] Content storage failed (non-fatal): {e}")
 
     return {}

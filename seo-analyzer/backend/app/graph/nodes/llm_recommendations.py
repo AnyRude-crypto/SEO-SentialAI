@@ -35,6 +35,24 @@ def _build_prompt(state: SEOState) -> str:
         for i in all_issues[:15]
     )
 
+    # ─── GEO context (AI search / generative engine optimization) ─────────────
+    geo_report = state.get("geo_report", {}) or {}
+    geo_scores = state.get("geo_scores", {}) or {}
+    crawler = state.get("geo_crawler_result", {}) or {}
+    enrichment = state.get("geo_enrichment_result", {}) or {}
+    engine_scores = (state.get("geo_engine_scores", {}) or {}).get("engines", {})
+
+    geo_summary = f"""
+    Overall GEO Score (gated): {state.get('geo_score', 0)}/100
+    Base GEO Score (content only): {state.get('geo_base_score', 0)}/100
+    Crawler Gate Status: {state.get('geo_gate_status', 'open')} (multiplier {crawler.get('multiplier', 1.0)})
+    Blocked citation-driving AI bots: {crawler.get('blocked_search_or_user', []) or 'none'}
+    Entity: {geo_scores.get('entity', 0)} | Answer: {geo_scores.get('answer', 0)} | Authority: {geo_scores.get('authority', 0)}
+    Citation: {geo_scores.get('citation', 0)} | Conversational: {geo_scores.get('conversational', 0)} | Enrichment: {geo_scores.get('enrichment', 0)}
+    Content levers — statistics: {(enrichment.get('statistics', {}) or {}).get('count', 0)}, authoritative citations: {(enrichment.get('citations', {}) or {}).get('authoritative_link_count', 0)}, attributed quotes: {(enrichment.get('quotations', {}) or {}).get('attributed_quote_count', 0)}
+    Per-engine readiness: {', '.join(f"{e}={d.get('score', 0)}" for e, d in engine_scores.items()) or 'n/a'}
+    """
+
     scores_summary = f"""
     Technical: {technical.get('score', 0)}/100
     Content: {content.get('score', 0)}/100
@@ -45,7 +63,7 @@ def _build_prompt(state: SEOState) -> str:
     Overall Health: {health_score}/100
     """
 
-    return f"""You are an expert SEO consultant. Based on this audit data, provide 5-7 prioritized recommendations.
+    return f"""You are an expert SEO + GEO (Generative Engine Optimization) consultant. Based on this audit data, provide 5-7 prioritized recommendations covering BOTH traditional SEO and AI-search visibility.
 
 URL: {state.get('url', '')}
 Site Type: {site_type}
@@ -53,6 +71,9 @@ Health Score: {health_score}/100
 
 Category Scores:
 {scores_summary}
+
+GEO (AI Search) Context:
+{geo_summary}
 
 Issues Found:
 {issues_summary}
@@ -69,6 +90,10 @@ Rules:
 - Each recommendation must have: action, why it matters, expected impact, and estimated effort (hours)
 - Consider dependencies (what must be done first)
 - For a {site_type} site, prioritize accordingly
+- If AI crawlers are blocked (gate status not 'open'), make UNBLOCKING them the #1 recommendation — it caps all AI-search visibility
+- Weight GEO advice toward the highest-ROI levers: adding statistics, authoritative citations, and named expert quotes (research shows +30-40% AI visibility)
+- Engines diverge — when relevant, note which engine (ChatGPT/Perplexity/Gemini/Claude/AI Overviews) a fix helps most
+- Treat llms.txt as optional/low-priority, not load-bearing
 - Never recommend deprecated schema (HowTo deprecated Sept 2023, FAQ rich results retired May 2026)
 - Core Web Vitals: use INP (not FID — FID was removed Sept 2024)
 - Format as JSON array
@@ -78,10 +103,10 @@ Respond ONLY with a JSON array like:
   {{
     "priority": 1,
     "action": "specific action to take",
-    "why": "why this matters for rankings",
+    "why": "why this matters for rankings / AI citations",
     "impact": "high/medium/low",
     "effort_hours": 2,
-    "category": "technical/content/performance/schema/security/onpage",
+    "category": "technical/content/performance/schema/security/onpage/geo",
     "depends_on": []
   }}
 ]"""

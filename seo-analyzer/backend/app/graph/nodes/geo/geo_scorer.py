@@ -1,14 +1,24 @@
 """
 GEO Scorer Node - Computes the final weighted GEO score.
 
-GEO Score Calculation:
-  Entity Understanding:    25%
-  Answer Extraction:       25%
-  Authority & Trust:       20%
+GEO Score Calculation (rebalanced to reflect 2025/2026 GEO research):
+  Entity Understanding:    20%
+  Answer Extraction:       20%
+  Authority & Trust:       15%
   Citation Probability:    15%
-  Conversational Search:   15%
-  ─────────────────────────────
-  Total GEO Score:        100%
+  Conversational Search:   10%
+  Content Enrichment:      20%   ← NEW: statistics/citations/quotes (Princeton GEO levers)
+  ──────────────────────────────
+  Base GEO Score:         100%
+
+  Then GATED by AI crawler accessibility:
+      Final GEO Score = Base GEO Score × crawler_multiplier (0.4 .. 1.0)
+
+  Rationale: research shows (1) citations/statistics/quotes are the single
+  most powerful visibility levers, so Content Enrichment is weighted heavily;
+  and (2) crawler accessibility is a HARD GATE — if AI bots can't reach the
+  content, no amount of on-page quality matters, so it multiplies rather than
+  adds.
 """
 from __future__ import annotations
 
@@ -17,11 +27,12 @@ from app.graph.state import SEOState
 
 # GEO scoring weights (must sum to 1.0)
 GEO_WEIGHTS = {
-    "entity": 0.25,
-    "answer": 0.25,
-    "authority": 0.20,
+    "entity": 0.20,
+    "answer": 0.20,
+    "authority": 0.15,
     "citation": 0.15,
-    "conversational": 0.15,
+    "conversational": 0.10,
+    "enrichment": 0.20,
 }
 
 # AI Visibility level thresholds
@@ -54,6 +65,7 @@ def _identify_strengths_weaknesses(scores: dict) -> tuple[list, list]:
         "authority": "Authority & Trust",
         "citation": "Citation Probability",
         "conversational": "Conversational Search",
+        "enrichment": "Content Enrichment",
     }
 
     strengths = []
@@ -71,7 +83,8 @@ def _identify_strengths_weaknesses(scores: dict) -> tuple[list, list]:
 
 async def geo_scorer_node(state: SEOState) -> dict:
     """
-    Compute the weighted GEO score from all 5 agent results.
+    Compute the weighted GEO score from all agent results, then apply the
+    AI-crawler accessibility gate as a multiplier.
     """
     # Get individual scores
     entity_result = state.get("geo_entity_result", {}) or {}
@@ -79,6 +92,8 @@ async def geo_scorer_node(state: SEOState) -> dict:
     authority_result = state.get("geo_authority_result", {}) or {}
     citation_result = state.get("geo_citation_result", {}) or {}
     conversational_result = state.get("geo_conversational_result", {}) or {}
+    enrichment_result = state.get("geo_enrichment_result", {}) or {}
+    crawler_result = state.get("geo_crawler_result", {}) or {}
 
     scores = {
         "entity": entity_result.get("score", 0),
@@ -86,21 +101,30 @@ async def geo_scorer_node(state: SEOState) -> dict:
         "authority": authority_result.get("score", 0),
         "citation": citation_result.get("score", 0),
         "conversational": conversational_result.get("score", 0),
+        "enrichment": enrichment_result.get("score", 0),
     }
 
-    # Calculate weighted GEO score
-    geo_score = sum(scores[k] * GEO_WEIGHTS[k] for k in GEO_WEIGHTS)
-    geo_score = round(min(100, max(0, geo_score)), 1)
+    # Calculate weighted base GEO score (content quality, pre-gate)
+    base_score = sum(scores[k] * GEO_WEIGHTS[k] for k in GEO_WEIGHTS)
+    base_score = round(min(100, max(0, base_score)), 1)
 
-    # Get visibility level
+    # ─── Apply the AI crawler accessibility GATE ──────────────────────────────
+    multiplier = crawler_result.get("multiplier", 1.0)
+    gate_status = crawler_result.get("gate_status", "open")
+    geo_score = round(min(100, max(0, base_score * multiplier)), 1)
+
+    # Get visibility level (based on the gated, real-world score)
     visibility = _get_visibility_level(geo_score)
 
-    # Identify strengths and weaknesses
+    # Identify strengths and weaknesses (from component content scores)
     strengths, weaknesses = _identify_strengths_weaknesses(scores)
 
-    # Aggregate all issues from all agents
+    # Aggregate all issues from all agents (incl. crawler gate + enrichment)
     all_issues = []
-    for result in [entity_result, answer_result, authority_result, citation_result, conversational_result]:
+    for result in [
+        crawler_result, entity_result, answer_result, authority_result,
+        citation_result, conversational_result, enrichment_result,
+    ]:
         all_issues.extend(result.get("issues", []))
 
     # Sort issues by estimated impact (parse "+X GEO points" from impact string)
@@ -113,6 +137,8 @@ async def geo_scorer_node(state: SEOState) -> dict:
 
     return {
         "geo_score": geo_score,
+        "geo_base_score": base_score,
+        "geo_gate_status": gate_status,
         "geo_scores": scores,
         "geo_visibility": visibility,
         "geo_strengths": strengths,

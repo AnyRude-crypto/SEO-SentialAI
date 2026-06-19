@@ -7,13 +7,14 @@ import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   Globe, FileText, Code, Gauge, Lock, Shield, Brain,
-  ArrowLeft, ExternalLink, Loader2, Cpu
+  ArrowLeft, ExternalLink, Loader2, Cpu, Calendar
 } from 'lucide-react'
 import { getAudit } from '../api'
 import ScoreCircle from '../components/ScoreCircle'
 import CategoryCard from '../components/CategoryCard'
 import IssueCard from '../components/IssueCard'
 import GeoResults from './GeoResults'
+import ReportPanel from '../components/ReportPanel'
 
 export default function AuditResults() {
   const { id } = useParams()
@@ -68,6 +69,7 @@ export default function AuditResults() {
     { id: 'geo', label: `GEO Score (${Math.round(audit.geo?.geo_score || audit.geo_score || 0)})` },
     { id: 'issues', label: `Issues (${audit.issues?.length || 0})` },
     { id: 'recommendations', label: 'Action Plan' },
+    { id: 'report', label: 'Report' },
   ]
 
   return (
@@ -95,6 +97,27 @@ export default function AuditResults() {
           {new Date(audit.created_at).toLocaleString()}
         </div>
       </div>
+
+      {/* What this site does — derived from URL + content */}
+      {audit.site_purpose?.summary && (
+        <div className="flex items-start space-x-3 mb-6 bg-gradient-to-r from-sky-50 to-blue-50 rounded-lg border border-sky-200 p-4">
+          <Globe className="h-5 w-5 text-sky-600 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-xs font-semibold text-sky-700 uppercase tracking-wide mb-0.5">What this site does</p>
+            <p className="text-sm text-gray-700">{audit.site_purpose.summary}</p>
+            {audit.site_purpose.page_role && (
+              <div className="flex flex-wrap items-center gap-2 mt-2">
+                <span className="text-xs px-2 py-0.5 rounded bg-white border border-sky-200 text-sky-700 font-medium capitalize">
+                  {audit.site_purpose.page_role}
+                </span>
+                <span className="text-xs px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600 capitalize">
+                  {audit.site_type}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Score + Categories Row */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
@@ -141,7 +164,7 @@ export default function AuditResults() {
           </span>
         )}
         <span className="ml-auto text-xs text-gray-400">
-          Site type: <span className="font-medium capitalize">{audit.site_type}</span>
+          Site type: <span className="font-medium capitalize">{audit.site_purpose?.page_role || audit.site_type}</span>
         </span>
       </div>
 
@@ -293,33 +316,81 @@ export default function AuditResults() {
         </div>
       )}
 
+      {activeTab === 'report' && (
+        <ReportPanel audit={audit} />
+      )}
+
       {activeTab === 'recommendations' && (
-        <div className="space-y-3">
-          {audit.recommendations?.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">No action items — everything looks good.</p>
-          ) : (
-            audit.recommendations?.map((rec, i) => (
-              <div key={i} className="bg-white rounded-lg border border-gray-200 p-4 flex items-start space-x-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-navy text-white flex items-center justify-center text-sm font-bold">
-                  {rec.priority}
-                </div>
-                <div>
-                  <p className="font-medium text-gray-900">{rec.action}</p>
-                  {rec.impact && <p className="text-sm text-gray-500 mt-1">{rec.impact}</p>}
-                  <div className="flex items-center space-x-2 mt-2">
-                    <span className={`px-2 py-0.5 text-xs rounded ${
-                      rec.severity === 'critical' ? 'bg-red-100 text-red-700' :
-                      rec.severity === 'high' ? 'bg-orange-100 text-orange-700' :
-                      'bg-gray-100 text-gray-700'
-                    }`}>
-                      {rec.severity}
-                    </span>
-                    <span className="text-xs text-gray-400">{rec.category}</span>
-                  </div>
-                </div>
+        <div className="space-y-6">
+          {/* 90-Day GEO Plan cards (restored) */}
+          {audit.geo?.plan_90_day && (
+            <div>
+              <div className="flex items-center space-x-2 mb-3">
+                <Calendar className="h-5 w-5 text-purple-500" />
+                <h3 className="font-semibold text-gray-900">90-Day GEO Improvement Plan</h3>
               </div>
-            ))
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {['month_1', 'month_2', 'month_3'].map((m, idx) => {
+                  const data = audit.geo.plan_90_day[m] || {}
+                  const monthLabels = { month_1: 'Month 1', month_2: 'Month 2', month_3: 'Month 3' }
+                  return (
+                    <div key={m} className="bg-white rounded-xl border border-gray-200 p-5">
+                      <div className="flex items-center justify-between mb-3">
+                        <div>
+                          <h4 className="font-semibold text-gray-900">{monthLabels[m]}</h4>
+                          <p className="text-sm text-gray-500">{data.title}</p>
+                        </div>
+                        <span className="px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-700">
+                          +{data.expected_gain || 0} GEO
+                        </span>
+                      </div>
+                      <p className="text-xs text-gray-400 mb-3">{data.focus}</p>
+                      <ul className="space-y-2">
+                        {data.tasks?.map((task, i) => (
+                          <li key={i} className="flex items-start space-x-2 text-sm text-gray-700">
+                            <span className="text-purple-500 mt-0.5">•</span>
+                            <span>{task}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
           )}
+
+          {/* Prioritized recommendations list */}
+          <div>
+            <h3 className="font-semibold text-gray-900 mb-3">Prioritized Recommendations</h3>
+            <div className="space-y-3">
+              {audit.recommendations?.length === 0 ? (
+                <p className="text-center text-gray-500 py-8">No action items — everything looks good.</p>
+              ) : (
+                audit.recommendations?.map((rec, i) => (
+                  <div key={i} className="bg-white rounded-lg border border-gray-200 p-4 flex items-start space-x-4">
+                    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-navy text-white flex items-center justify-center text-sm font-bold">
+                      {rec.priority}
+                    </div>
+                    <div>
+                      <p className="font-medium text-gray-900">{rec.action}</p>
+                      {rec.impact && <p className="text-sm text-gray-500 mt-1">{rec.impact}</p>}
+                      <div className="flex items-center space-x-2 mt-2">
+                        <span className={`px-2 py-0.5 text-xs rounded ${
+                          rec.severity === 'critical' ? 'bg-red-100 text-red-700' :
+                          rec.severity === 'high' ? 'bg-orange-100 text-orange-700' :
+                          'bg-gray-100 text-gray-700'
+                        }`}>
+                          {rec.severity}
+                        </span>
+                        <span className="text-xs text-gray-400">{rec.category}</span>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
         </div>
       )}
     </div>

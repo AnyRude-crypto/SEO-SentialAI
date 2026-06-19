@@ -80,6 +80,97 @@ def _detect_site_type(html: str, url: str) -> str:
     return "other"
 
 
+def _describe_site_purpose(html: str, url: str, site_type: str) -> dict:
+    """
+    Build a human-readable description of WHAT the site/page actually does,
+    derived from the URL structure + page content (title, meta, headings, H1).
+    """
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url if "://" in url else f"https://{url}")
+    domain = (parsed.netloc or "").replace("www.", "")
+    path = (parsed.path or "/").lower().rstrip("/")
+
+    soup = BeautifulSoup(html, "lxml") if html else None
+
+    # ─── Extract topic from title / og:title / h1 ─────────────────────────────
+    topic = ""
+    meta_text = ""
+    if soup:
+        title_tag = soup.find("title")
+        og_title = soup.find("meta", {"property": "og:title"})
+        h1 = soup.find("h1")
+        meta_desc = soup.find("meta", {"name": "description"})
+
+        if title_tag and title_tag.string:
+            raw = title_tag.string.strip()
+            parts = re.split(r"[|\-–—:]", raw)
+            topic = max((p.strip() for p in parts), key=len) if parts else raw
+        if not topic and og_title and og_title.get("content"):
+            topic = og_title["content"].strip()
+        if not topic and h1:
+            topic = h1.get_text(strip=True)
+        if meta_desc and meta_desc.get("content"):
+            meta_text = meta_desc["content"].strip()
+
+    # ─── Determine the page role from the URL path ────────────────────────────
+    role_map = [
+        (r"/(product|products|item|shop|store|collection)", "product / shopping page"),
+        (r"/(pricing|plans|price)", "pricing page"),
+        (r"/(blog|article|articles|news|post|posts)/", "blog / article"),
+        (r"/(blog|articles|news)$", "blog index"),
+        (r"/(about|about-us|company|team)", "about page"),
+        (r"/(contact|contact-us|support|help)", "contact / support page"),
+        (r"/(docs|documentation|api|developer)", "documentation page"),
+        (r"/(features?|solutions?)", "features / solutions page"),
+        (r"/(case-stud|portfolio|work|clients)", "case study / portfolio page"),
+        (r"/(login|signin|signup|register|account)", "account / auth page"),
+        (r"/(category|categories|tag)", "category listing"),
+        (r"/(service|services)", "services page"),
+    ]
+    page_role = "content page"
+    if path in ("", "/"):
+        page_role = "homepage"
+    else:
+        for pattern, label in role_map:
+            if re.search(pattern, path):
+                page_role = label
+                break
+
+    # ─── Build a natural-language description per site type ───────────────────
+    type_phrases = {
+        "ecommerce": "an online store selling products",
+        "saas": "a software / SaaS product",
+        "local": "a local business",
+        "publisher": "a publisher / blog producing articles",
+        "agency": "an agency offering services to clients",
+        "other": "a website",
+    }
+    base = type_phrases.get(site_type, "a website")
+
+    topic_clean = (topic or "").strip()
+    if topic_clean and len(topic_clean) > 70:
+        topic_clean = topic_clean[:70].rstrip() + "…"
+
+    if topic_clean:
+        summary = f"{domain} is {base}. This {page_role} is about \"{topic_clean}\"."
+    else:
+        summary = f"{domain} is {base}. This appears to be a {page_role}."
+
+    if meta_text:
+        snippet = meta_text[:160].rstrip()
+        if len(meta_text) > 160:
+            snippet += "…"
+        summary += f" {snippet}"
+
+    return {
+        "summary": summary,
+        "page_role": page_role,
+        "topic": topic_clean,
+        "domain": domain,
+    }
+
+
 def _prioritize_issues(all_issues: list[dict]) -> list[dict]:
     """Sort issues by severity and deduplicate."""
     severity_order = {"critical": 0, "high": 1, "medium": 2, "low": 3}
@@ -162,6 +253,8 @@ async def scorer_node(state: SEOState) -> dict:
 
     # Detect site type
     site_type = _detect_site_type(html, url)
+    # Describe what the site/page actually does (URL + content evaluation)
+    site_purpose = _describe_site_purpose(html, url, site_type)
 
     # Aggregate all issues
     all_issues = []
@@ -183,6 +276,7 @@ async def scorer_node(state: SEOState) -> dict:
     return {
         "health_score": health_score,
         "site_type": site_type,
+        "site_purpose": site_purpose,
         "issues": prioritized_issues,
         "recommendations": recommendations,
     }

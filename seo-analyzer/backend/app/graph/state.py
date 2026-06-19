@@ -44,11 +44,15 @@ class SEOState(TypedDict):
     # ─── SEO Final Output (populated by scorer node) ──────────────────────────
     health_score: float
     site_type: str
+    site_purpose: Optional[dict]   # What the site/page actually does (URL+content)
     issues: List[dict]
     recommendations: List[dict]
 
     # ─── Token Usage (populated by llm_recommendations node) ──────────────────
     token_usage: Optional[dict]  # {input_tokens, output_tokens, total_tokens, model}
+
+    # ─── GEO Gate (runs BEFORE the analysis agents) ───────────────────────────
+    geo_crawler_result: Optional[dict]      # AI crawler accessibility gate
 
     # ─── GEO Agent Results (5 analysis agents) ────────────────────────────────
     geo_entity_result: Optional[dict]       # Entity Understanding Agent
@@ -57,8 +61,14 @@ class SEOState(TypedDict):
     geo_citation_result: Optional[dict]     # Citation Probability Agent
     geo_conversational_result: Optional[dict]  # Conversational Search Agent
 
+    # ─── GEO New Agents (run AFTER the 5 analysis agents) ─────────────────────
+    geo_enrichment_result: Optional[dict]   # Content Enrichment Agent (Princeton GEO levers)
+    geo_engine_scores: Optional[dict]       # Per-engine readiness (Engine Optimization Agent)
+
     # ─── GEO Scoring & Strategy ───────────────────────────────────────────────
-    geo_score: float                        # Overall GEO score (0-100)
+    geo_score: float                        # Overall GEO score (0-100, gated)
+    geo_base_score: float                   # Pre-gate score (content quality only)
+    geo_gate_status: str                    # open / partial / blocked
     geo_scores: Optional[dict]              # Individual component scores
     geo_visibility: Optional[dict]          # AI visibility level
     geo_strengths: Optional[List[dict]]     # Strong areas
@@ -68,6 +78,9 @@ class SEOState(TypedDict):
     geo_potential_score: float              # Score after improvements
     geo_total_potential_gain: float         # Total possible gain
     geo_report: Optional[dict]             # Final compiled GEO report
+
+    # ─── Final Reevaluation Report (before/after, downloadable) ───────────────
+    final_report: Optional[dict]
 
     # ─── Token Usage (populated by llm_recommendations node) ──────────────────
     token_usage: Optional[dict]  # {input_tokens, output_tokens, total_tokens, model}

@@ -121,6 +121,26 @@ def _generate_priority_actions(
                 },
             ],
         },
+        "enrichment": {
+            "low_actions": [
+                {
+                    "issue": "Content lacks the statistics, citations, and quotes that most boost AI visibility",
+                    "solution": "Add concrete statistics with sources, link to authoritative references (.gov/.edu/research), and include named expert quotations. Research shows these are the single strongest GEO levers (+30-40% visibility)",
+                    "impact": "Very High",
+                    "estimated_score_gain": "+14 GEO",
+                    "effort": "Medium (4-8 hours)",
+                    "category": "Content Enrichment",
+                },
+                {
+                    "issue": "No outbound citations to authoritative sources",
+                    "solution": "Cite and link to recognized data providers (Statista, Pew, Gartner), academic sources, and government data. Add inline citation markers like [1] or (Author, Year)",
+                    "impact": "High",
+                    "estimated_score_gain": "+10 GEO",
+                    "effort": "Low (2-4 hours)",
+                    "category": "Content Enrichment",
+                },
+            ],
+        },
     }
 
     # Add actions for weak categories (score < 50)
@@ -175,10 +195,30 @@ async def geo_improvement_node(state: SEOState) -> dict:
     scores = state.get("geo_scores", {})
     weaknesses = state.get("geo_weaknesses", [])
     all_issues = state.get("geo_all_issues", [])
+    crawler_result = state.get("geo_crawler_result", {}) or {}
 
     priority_actions = _generate_priority_actions(
         geo_score, scores, weaknesses, all_issues
     )
+
+    # ─── Crawler gate is a HARD blocker — force it to the top if not open ─────
+    gate_status = crawler_result.get("gate_status", "open")
+    blocked_bots = crawler_result.get("blocked_search_or_user", [])
+    if gate_status != "open" and blocked_bots:
+        gate_action = {
+            "priority": 0,
+            "issue": f"AI crawlers are blocked ({', '.join(blocked_bots[:5])}) — this caps your entire GEO score until fixed",
+            "solution": "Edit robots.txt to remove 'Disallow: /' for these AI user-agents. They fetch your pages to generate cited AI answers; while blocked, even perfect content stays invisible",
+            "impact": "Very High",
+            "estimated_score_gain": "+25 GEO",
+            "effort": "Low (15 minutes)",
+            "category": "Crawler Access",
+        }
+        # Prepend and re-cap to 10
+        priority_actions = [gate_action] + priority_actions
+        for i, action in enumerate(priority_actions):
+            action["priority"] = i + 1
+        priority_actions = priority_actions[:10]
 
     # Calculate potential score after improvements
     import re

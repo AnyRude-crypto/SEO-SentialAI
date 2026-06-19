@@ -84,7 +84,7 @@ async def search_my_site_with_fallback(
         return results
     
     # Fallback: fetch live and treat like a competitor page
-    print(f"⚠️  No stored embeddings for {my_url} — fetching live for comparison")
+    print(f"[competitive] No stored embeddings for {my_url} - fetching live for comparison")
     results = await search_competitor(query=query, competitor_url=my_url, n_results=n_results)
     
     # Tag results as my_site so downstream logic knows the source

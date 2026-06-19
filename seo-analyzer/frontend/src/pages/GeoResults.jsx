@@ -7,7 +7,8 @@
 import { useState } from 'react'
 import {
   Brain, Eye, MessageSquare, Quote, Users, Target,
-  TrendingUp, Calendar, ChevronDown, ChevronUp, Zap, Award
+  TrendingUp, Calendar, ChevronDown, ChevronUp, Zap, Award,
+  ShieldCheck, ShieldAlert, ShieldX, Bot, BarChart3, Cpu
 } from 'lucide-react'
 import ScoreCircle from '../components/ScoreCircle'
 
@@ -17,6 +18,7 @@ const categoryIcons = {
   authority_trust: Award,
   citation_probability: Quote,
   conversational_search: Users,
+  content_enrichment: BarChart3,
 }
 
 const categoryColors = {
@@ -25,6 +27,7 @@ const categoryColors = {
   authority_trust: 'from-green-500 to-green-600',
   citation_probability: 'from-orange-500 to-orange-600',
   conversational_search: 'from-pink-500 to-pink-600',
+  content_enrichment: 'from-teal-500 to-teal-600',
 }
 
 function GeoScoreBar({ label, score, weight, icon: Icon }) {
@@ -155,6 +158,107 @@ function MonthPlan({ month, data }) {
   )
 }
 
+// ─── Crawler accessibility gate banner ──────────────────────────────────────
+function CrawlerGateBanner({ crawler, baseScore, geoScore }) {
+  if (!crawler || Object.keys(crawler).length === 0) return null
+
+  const status = crawler.gate_status || 'open'
+  const config = {
+    open: {
+      icon: ShieldCheck, color: 'green',
+      title: 'AI Crawlers: Accessible',
+      msg: 'AI search engines can reach your content. No accessibility penalty applied.',
+    },
+    partial: {
+      icon: ShieldAlert, color: 'amber',
+      title: 'AI Crawlers: Partially Blocked',
+      msg: 'Some AI bots are blocked in robots.txt. Your GEO score is reduced until they are allowed.',
+    },
+    blocked: {
+      icon: ShieldX, color: 'red',
+      title: 'AI Crawlers: Blocked',
+      msg: 'Citation-driving AI bots are blocked. Your content is largely invisible to AI search regardless of quality.',
+    },
+  }[status] || {}
+
+  const Icon = config.icon || ShieldCheck
+  const colorMap = {
+    green: 'from-green-50 to-emerald-50 border-green-200 text-green-800',
+    amber: 'from-amber-50 to-yellow-50 border-amber-200 text-amber-800',
+    red: 'from-red-50 to-rose-50 border-red-200 text-red-800',
+  }
+  const iconColor = { green: 'text-green-600', amber: 'text-amber-600', red: 'text-red-600' }[config.color]
+
+  const blocked = crawler.blocked_search_or_user || []
+  const multiplier = crawler.multiplier ?? 1
+
+  return (
+    <div className={`rounded-xl border bg-gradient-to-r p-5 ${colorMap[config.color]}`}>
+      <div className="flex items-start space-x-3">
+        <Icon className={`h-6 w-6 flex-shrink-0 ${iconColor}`} />
+        <div className="flex-1">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h3 className="font-semibold">{config.title}</h3>
+            {status !== 'open' && (
+              <span className="text-xs font-medium px-2 py-0.5 rounded bg-white/60">
+                Score gate: ×{multiplier} (base {Math.round(baseScore)} → {Math.round(geoScore)})
+              </span>
+            )}
+          </div>
+          <p className="text-sm mt-1 opacity-90">{config.msg}</p>
+          {blocked.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {blocked.map((b, i) => (
+                <span key={i} className="inline-flex items-center text-xs px-2 py-0.5 rounded bg-white/70 font-mono">
+                  <Bot className="h-3 w-3 mr-1" /> {b}
+                </span>
+              ))}
+            </div>
+          )}
+          {crawler.has_llms_txt === false && (
+            <p className="text-xs mt-2 opacity-70">
+              Tip: an llms.txt file is optional and low-risk — not a proven ranking lever yet.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Per-engine readiness card ──────────────────────────────────────────────
+function EngineReadinessCard({ name, data }) {
+  const readinessColor = {
+    Strong: 'bg-green-100 text-green-800 border-green-300',
+    Moderate: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+    Weak: 'bg-orange-100 text-orange-800 border-orange-300',
+    Poor: 'bg-red-100 text-red-800 border-red-300',
+  }[data.readiness] || 'bg-gray-100 text-gray-700 border-gray-300'
+
+  const barColor = data.score >= 70 ? 'bg-forest' : data.score >= 50 ? 'bg-amber' : 'bg-crimson'
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 p-4">
+      <div className="flex items-center justify-between mb-2">
+        <h4 className="font-semibold text-gray-900 text-sm">{data.label || name}</h4>
+        <span className={`text-xs font-medium px-2 py-0.5 rounded border ${readinessColor}`}>
+          {data.readiness}
+        </span>
+      </div>
+      <div className="flex items-center space-x-2 mb-2">
+        <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div className={`h-full rounded-full transition-all duration-700 ${barColor}`} style={{ width: `${data.score}%` }} />
+        </div>
+        <span className="text-sm font-bold text-gray-700 w-9 text-right">{Math.round(data.score)}</span>
+      </div>
+      <p className="text-xs text-gray-500">{data.focus}</p>
+      {!data.accessible && (
+        <p className="text-xs text-red-600 mt-1 font-medium">⚠ Crawlers blocked for this engine</p>
+      )}
+    </div>
+  )
+}
+
 export default function GeoResults({ audit }) {
   const [activeGeoTab, setActiveGeoTab] = useState('overview')
 
@@ -171,14 +275,20 @@ export default function GeoResults({ audit }) {
   }
 
   const scores = geo.scores || {}
+  const engineData = geo.engine_scores?.engines || {}
+  const crawler = geo.crawler_access || {}
   const geoTabs = [
     { id: 'overview', label: 'GEO Overview' },
+    { id: 'engines', label: `Engines (${Object.keys(engineData).length})` },
     { id: 'actions', label: `Actions (${geo.priority_actions?.length || 0})` },
     { id: 'plan', label: '90-Day Plan' },
   ]
 
   return (
     <div className="space-y-6">
+      {/* Crawler accessibility gate banner */}
+      <CrawlerGateBanner crawler={crawler} baseScore={geo.base_score || geoScore} geoScore={geoScore} />
+
       {/* GEO Header */}
       <div className="bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl border border-purple-200 p-6">
         <div className="flex items-center space-x-3 mb-4">
@@ -304,6 +414,40 @@ export default function GeoResults({ audit }) {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {activeGeoTab === 'engines' && (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-indigo-50 to-purple-50 rounded-xl border border-indigo-200 p-5">
+            <div className="flex items-center space-x-2 mb-2">
+              <Cpu className="h-5 w-5 text-indigo-600" />
+              <h3 className="font-semibold text-gray-900">Per-Engine Readiness</h3>
+            </div>
+            <p className="text-sm text-gray-600">
+              AI engines diverge sharply — only ~11% of cited domains overlap across platforms. A single GEO score hides which engines you're actually optimized for. Each engine below is scored on the signals it favors most and gated by its own crawler access.
+            </p>
+            {geo.engine_scores?.best_engine && (
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                <span className="text-green-700">
+                  ✓ Strongest: <span className="font-bold">{geo.engine_scores.best_engine}</span>
+                </span>
+                <span className="text-red-600">
+                  ✗ Weakest: <span className="font-bold">{geo.engine_scores.worst_engine}</span>
+                </span>
+              </div>
+            )}
+          </div>
+
+          {Object.keys(engineData).length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(engineData).map(([name, data]) => (
+                <EngineReadinessCard key={name} name={name} data={data} />
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-center py-8">Per-engine data not available for this audit.</p>
+          )}
         </div>
       )}
 

@@ -100,6 +100,8 @@ async def geo_report_node(state: SEOState) -> dict:
     Compile the final GEO report from all analysis data.
     """
     geo_score = state.get("geo_score", 0)
+    base_score = state.get("geo_base_score", geo_score)
+    gate_status = state.get("geo_gate_status", "open")
     scores = state.get("geo_scores", {})
     visibility = state.get("geo_visibility", {})
     strengths = state.get("geo_strengths", [])
@@ -114,6 +116,9 @@ async def geo_report_node(state: SEOState) -> dict:
     authority_result = state.get("geo_authority_result", {}) or {}
     citation_result = state.get("geo_citation_result", {}) or {}
     conversational_result = state.get("geo_conversational_result", {}) or {}
+    enrichment_result = state.get("geo_enrichment_result", {}) or {}
+    crawler_result = state.get("geo_crawler_result", {}) or {}
+    engine_scores = state.get("geo_engine_scores", {}) or {}
 
     # Generate 90-day plan
     plan_90_day = _generate_90_day_plan(scores, priority_actions, geo_score)
@@ -121,23 +126,27 @@ async def geo_report_node(state: SEOState) -> dict:
     # Compile final report
     geo_report = {
         "geo_score": geo_score,
+        "base_score": base_score,
+        "gate_status": gate_status,
+        "crawler_access": crawler_result,
+        "engine_scores": engine_scores,
         "visibility": visibility,
         "scores": {
             "entity_understanding": {
                 "score": scores.get("entity", 0),
-                "weight": "25%",
+                "weight": "20%",
                 "label": "Entity Understanding",
                 "detail": entity_result,
             },
             "answer_extraction": {
                 "score": scores.get("answer", 0),
-                "weight": "25%",
+                "weight": "20%",
                 "label": "Answer Extraction",
                 "detail": answer_result,
             },
             "authority_trust": {
                 "score": scores.get("authority", 0),
-                "weight": "20%",
+                "weight": "15%",
                 "label": "Authority & Trust",
                 "detail": authority_result,
             },
@@ -149,9 +158,15 @@ async def geo_report_node(state: SEOState) -> dict:
             },
             "conversational_search": {
                 "score": scores.get("conversational", 0),
-                "weight": "15%",
+                "weight": "10%",
                 "label": "Conversational Search",
                 "detail": conversational_result,
+            },
+            "content_enrichment": {
+                "score": scores.get("enrichment", 0),
+                "weight": "20%",
+                "label": "Content Enrichment",
+                "detail": enrichment_result,
             },
         },
         "strengths": strengths,

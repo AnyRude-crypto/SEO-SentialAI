@@ -23,8 +23,8 @@ async def lifespan(app: FastAPI):
     """Run on startup and shutdown."""
     # Startup: create database tables
     await init_db()
-    print(f"✓ Database initialized")
-    print(f"✓ SEO Analyzer API ready at http://localhost:8000")
+    print("[startup] Database initialized")
+    print("[startup] SEO Analyzer API ready at http://localhost:8000")
     yield
     # Shutdown: cleanup if needed
     print("Shutting down...")

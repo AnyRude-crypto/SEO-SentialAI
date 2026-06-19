@@ -162,6 +162,10 @@ class GEO90DayPlan(BaseModel):
 class GEOResult(BaseModel):
     """Complete GEO analysis result."""
     geo_score: float = 0
+    base_score: float = 0          # Pre-gate content score
+    gate_status: str = "open"      # open / partial / blocked
+    crawler_access: dict = {}      # AI crawler accessibility detail
+    engine_scores: dict = {}       # Per-engine readiness profile
     visibility: dict = {}
     scores: dict = {}  # Category scores
     strengths: list[dict] = []
@@ -193,6 +197,7 @@ class AuditResponse(BaseModel):
     # Overall
     health_score: float = 0
     site_type: SiteType = SiteType.OTHER
+    site_purpose: dict = {}
 
     # Category results
     technical: TechnicalResult = TechnicalResult()
@@ -205,6 +210,10 @@ class AuditResponse(BaseModel):
     # GEO (Generative Engine Optimization) results
     geo: GEOResult = GEOResult()
     geo_score: float = 0
+    geo_engine_scores: dict = {}
+
+    # Final reevaluation report (before/after, downloadable)
+    final_report: dict = {}
 
     # Aggregated issues
     issues: list[SEOIssue] = []

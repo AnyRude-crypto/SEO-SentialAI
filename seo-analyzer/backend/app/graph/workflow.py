@@ -52,14 +52,18 @@ from app.graph.nodes import (
 from app.graph.nodes.llm_recommendations import llm_recommendations_node
 from app.graph.nodes.store_content import store_content_node
 from app.graph.nodes.geo import (
+    crawler_access_node,
     entity_understanding_node,
     answer_extraction_node,
     authority_trust_node,
     citation_probability_node,
     conversational_search_node,
+    content_enrichment_node,
+    engine_optimization_node,
     geo_scorer_node,
     geo_improvement_node,
     geo_report_node,
+    reevaluation_node,
 )
 
 
@@ -86,11 +90,16 @@ def create_seo_graph() -> StateGraph:
           │
           ▼
         ┌─────────────────────────────────────────────────────────────────┐
-        │ GEO: entity → answer → authority → citation → conversational    │
+        │ GEO GATE: crawler_access (AI bot accessibility → score multiplier)│
+        │ GEO AGENTS: entity → answer → authority → citation →             │
+        │             conversational → enrichment (Princeton levers)        │
         └─────────────────────────────────────────────────────────────────┘
           │
           ▼
-        geo_scorer (weighted GEO score)
+        geo_scorer (weighted base score × crawler gate multiplier)
+          │
+          ▼
+        geo_engine (per-engine readiness: ChatGPT/Perplexity/Gemini/Claude/AIO)
           │
           ▼
         geo_improvement (prioritized actions)
@@ -118,18 +127,22 @@ def create_seo_graph() -> StateGraph:
     graph.add_node("scorer", scorer_node)
 
     # ─── Add GEO nodes ────────────────────────────────────────────────────────
+    graph.add_node("geo_crawler", crawler_access_node)
     graph.add_node("geo_entity", entity_understanding_node)
     graph.add_node("geo_answer", answer_extraction_node)
     graph.add_node("geo_authority", authority_trust_node)
     graph.add_node("geo_citation", citation_probability_node)
     graph.add_node("geo_conversational", conversational_search_node)
+    graph.add_node("geo_enrichment", content_enrichment_node)
     graph.add_node("geo_scorer", geo_scorer_node)
+    graph.add_node("geo_engine", engine_optimization_node)
     graph.add_node("geo_improvement", geo_improvement_node)
     graph.add_node("geo_report", geo_report_node)
 
     # ─── Add LLM enhancement node ────────────────────────────────────────────
     graph.add_node("llm_recommendations", llm_recommendations_node)
     graph.add_node("store_content", store_content_node)
+    graph.add_node("reevaluation", reevaluation_node)
 
     # ─── Define edges (the flow) ──────────────────────────────────────────────
 
@@ -161,13 +174,18 @@ def create_seo_graph() -> StateGraph:
     graph.add_edge("security_analyzer", "scorer")
 
     # scorer → GEO analysis chain
-    graph.add_edge("scorer", "geo_entity")
+    # Crawler gate runs first, then the 5 content agents, then enrichment,
+    # then the gated scorer, then per-engine readiness, improvement, report.
+    graph.add_edge("scorer", "geo_crawler")
+    graph.add_edge("geo_crawler", "geo_entity")
     graph.add_edge("geo_entity", "geo_answer")
     graph.add_edge("geo_answer", "geo_authority")
     graph.add_edge("geo_authority", "geo_citation")
     graph.add_edge("geo_citation", "geo_conversational")
-    graph.add_edge("geo_conversational", "geo_scorer")
-    graph.add_edge("geo_scorer", "geo_improvement")
+    graph.add_edge("geo_conversational", "geo_enrichment")
+    graph.add_edge("geo_enrichment", "geo_scorer")
+    graph.add_edge("geo_scorer", "geo_engine")
+    graph.add_edge("geo_engine", "geo_improvement")
     graph.add_edge("geo_improvement", "geo_report")
 
     # GEO report → LLM recommendations → store_content → END
@@ -176,7 +194,10 @@ def create_seo_graph() -> StateGraph:
     # The store_content node saves page content to ChromaDB for semantic search.
     graph.add_edge("geo_report", "llm_recommendations")
     graph.add_edge("llm_recommendations", "store_content")
-    graph.add_edge("store_content", END)
+    # Final reevaluation reads ALL crawled data + scores + recommendations and
+    # compiles the downloadable before/after report. Runs dead last.
+    graph.add_edge("store_content", "reevaluation")
+    graph.add_edge("reevaluation", END)
 
     return graph
 
@@ -227,16 +248,22 @@ async def run_audit(url: str) -> dict:
         "security_result": None,
         "health_score": 0,
         "site_type": "other",
+        "site_purpose": None,
         "issues": [],
         "recommendations": [],
         "token_usage": None,
         # GEO
+        "geo_crawler_result": None,
         "geo_entity_result": None,
         "geo_answer_result": None,
         "geo_authority_result": None,
         "geo_citation_result": None,
         "geo_conversational_result": None,
+        "geo_enrichment_result": None,
+        "geo_engine_scores": None,
         "geo_score": 0,
+        "geo_base_score": 0,
+        "geo_gate_status": "open",
         "geo_scores": None,
         "geo_visibility": None,
         "geo_strengths": None,
@@ -246,6 +273,7 @@ async def run_audit(url: str) -> dict:
         "geo_potential_score": 0,
         "geo_total_potential_gain": 0,
         "geo_report": None,
+        "final_report": None,
         # Token usage
         "token_usage": None,
     }
@@ -258,6 +286,7 @@ async def run_audit(url: str) -> dict:
         "url": final_state.get("url", url),
         "health_score": final_state.get("health_score", 0),
         "site_type": final_state.get("site_type", "other"),
+        "site_purpose": final_state.get("site_purpose", {}),
         "status_code": final_state.get("status_code", 0),
         "fetch_error": final_state.get("fetch_error"),
         # SEO results
@@ -273,6 +302,9 @@ async def run_audit(url: str) -> dict:
         # GEO results
         "geo": final_state.get("geo_report", {}),
         "geo_score": final_state.get("geo_score", 0),
+        "geo_engine_scores": final_state.get("geo_engine_scores", {}),
+        # Final reevaluation report (before/after, downloadable)
+        "final_report": final_state.get("final_report", {}),
         # Token usage
         "token_usage": final_state.get("token_usage"),
     }
