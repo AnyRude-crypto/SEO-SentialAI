@@ -47,19 +47,19 @@ export default function Visibility() {
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="text-center mb-8">
-        <h1 className="text-3xl font-bold text-navy mb-2">
-          <Eye className="inline-block h-8 w-8 mr-2 -mt-1" />
-          AI Visibility Checker
+      <header className="text-center mb-8">
+        <div className="badge-pill mb-4">Sentinel AI | AI Visibility Engine</div>
+        <h1 className="text-3xl md:text-4xl font-bold text-navy mb-3 tracking-tight">
+          AI <span className="gradient-text">Visibility Checker</span>
         </h1>
-        <p className="text-gray-600">
+        <p className="text-gray-500 max-w-xl mx-auto">
           Check if LLMs recommend your website for a given search query.
           See where you rank in AI-generated results.
         </p>
-      </div>
+      </header>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 mb-8">
+      <form onSubmit={handleSubmit} className="glass-card !p-6 mb-8">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           {/* Query */}
           <div className="md:col-span-2">
@@ -120,7 +120,7 @@ export default function Visibility() {
         <button
           type="submit"
           disabled={loading || !query.trim() || !targetUrl.trim()}
-          className="w-full py-3 bg-navy text-white font-semibold rounded-lg hover:bg-navy/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+          className="w-full py-3 btn-primary flex items-center justify-center space-x-2"
         >
           {loading ? (
             <>
@@ -247,44 +247,62 @@ export default function Visibility() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {result.results?.map((item, i) => {
-                    const isTarget = item.url?.toLowerCase().includes(
-                      result.target_url?.replace(/https?:\/\//, '').replace(/\/$/, '').toLowerCase()
+                    // Flexible matching: handles full URLs, domains, and partial inputs
+                    const normalizeForMatch = (u) => {
+                      if (!u) return ''
+                      // Strip protocol, www., trailing slashes, and paths
+                      return u.toLowerCase()
+                        .replace(/https?:\/\//, '')
+                        .replace(/^www\./, '')
+                        .replace(/\/.*$/, '')  // remove path
+                        .trim()
+                    }
+                    const targetNorm = normalizeForMatch(result.target_url || '')
+                    const itemNorm = normalizeForMatch(item.url || '')
+                    // Match if either contains the other (handles "espncricinfo" matching "espncricinfo.com")
+                    const isTarget = targetNorm && itemNorm && (
+                      itemNorm.includes(targetNorm) || targetNorm.includes(itemNorm)
                     )
                     return (
                       <tr
                         key={i}
-                        className={isTarget ? 'bg-green-50 font-medium' : 'hover:bg-gray-50'}
+                        className={isTarget
+                          ? 'bg-green-100 font-semibold border-l-4 border-l-green-500 shadow-[inset_0_0_0_1px_rgba(34,197,94,0.3)]'
+                          : 'hover:bg-gray-50'
+                        }
                       >
                         <td className="px-4 py-3">
                           <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
                             isTarget
-                              ? 'bg-green-600 text-white'
+                              ? 'bg-green-600 text-white ring-2 ring-green-300 ring-offset-1'
                               : 'bg-gray-200 text-gray-700'
                           }`}>
                             {item.rank}
                           </span>
                         </td>
                         <td className="px-4 py-3">
-                          <a
-                            href={item.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`hover:underline ${isTarget ? 'text-green-700' : 'text-navy'}`}
-                          >
-                            {item.url?.length > 50 ? item.url.substring(0, 50) + '...' : item.url}
-                          </a>
-                          {isTarget && (
-                            <span className="ml-2 px-2 py-0.5 text-xs bg-green-600 text-white rounded-full">
-                              YOUR SITE
-                            </span>
-                          )}
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className={`hover:underline ${isTarget ? 'text-green-800 font-bold' : 'text-navy'}`}
+                            >
+                              {item.url?.length > 50 ? item.url.substring(0, 50) + '...' : item.url}
+                            </a>
+                            {isTarget && (
+                              <span className="px-2.5 py-1 text-xs bg-green-600 text-white rounded-full font-bold animate-pulse shadow-md">
+                                ✓ YOUR SITE
+                              </span>
+                            )}
+                          </div>
                         </td>
-                        <td className="px-4 py-3 text-gray-600 max-w-xs truncate">
+                        <td className={`px-4 py-3 max-w-xs truncate ${isTarget ? 'text-green-800' : 'text-gray-600'}`}>
                           {item.reason}
                         </td>
                         <td className="px-4 py-3 text-center">
                           {item.valid ? (
-                            <CheckCircle className="h-4 w-4 text-green-500 inline" />
+                            <CheckCircle className={`h-4 w-4 inline ${isTarget ? 'text-green-600' : 'text-green-500'}`} />
                           ) : (
                             <AlertTriangle className="h-4 w-4 text-amber-500 inline" />
                           )}

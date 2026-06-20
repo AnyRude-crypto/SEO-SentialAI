@@ -46,34 +46,41 @@ export default function Dashboard() {
   return (
     <div className="max-w-4xl mx-auto">
       {/* Hero */}
-      <div className="text-center mb-10">
-        <h1 className="text-4xl font-bold text-navy mb-3">
-          SEO + GEO Analyzer
+      <header className="text-center mb-10">
+        <div className="badge-pill mb-4">Sentinel AI | AI-Powered SEO/GEO Engine</div>
+        <h1 className="text-4xl md:text-5xl font-bold text-navy mb-4 leading-tight tracking-tight">
+          Analyze Your Website's<br />
+          <span className="gradient-text">SEO & AI Visibility</span>
         </h1>
-        <p className="text-lg text-gray-600">
+        <p className="text-gray-500 text-lg max-w-xl mx-auto">
           Comprehensive SEO & Generative Engine Optimization analysis powered by AI agents.
           Enter a URL to get full SEO audit + AI visibility score with actionable improvements.
         </p>
-      </div>
+      </header>
 
       {/* Search Form */}
       <form onSubmit={handleSubmit} className="mb-12">
-        <div className="flex shadow-lg rounded-xl overflow-hidden border border-gray-200">
-          <div className="flex-1 relative">
-            <Globe className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
-            <input
-              type="text"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="Enter URL to analyze (e.g., example.com)"
-              className="w-full pl-12 pr-4 py-4 text-lg border-none outline-none bg-white"
-              disabled={loading}
-            />
+        <div className="glass-card flex flex-col sm:flex-row items-stretch sm:items-end gap-4 !p-6">
+          <div className="flex-1">
+            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">
+              Website URL
+            </label>
+            <div className="relative">
+              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
+              <input
+                type="text"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="Enter URL to analyze (e.g., example.com)"
+                className="w-full pl-11 pr-4 py-3 bg-gray-200/60 border border-gray-200/40 rounded-xl text-gray-700 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20 transition-all"
+                disabled={loading}
+              />
+            </div>
           </div>
           <button
             type="submit"
             disabled={loading || !url.trim()}
-            className="px-8 py-4 bg-navy text-white font-semibold hover:bg-navy/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center space-x-2"
+            className="btn-primary flex items-center justify-center space-x-2 h-[50px] whitespace-nowrap"
           >
             {loading ? (
               <>
@@ -83,14 +90,14 @@ export default function Dashboard() {
             ) : (
               <>
                 <Search className="h-5 w-5" />
-                <span>Analyze</span>
+                <span>Analyze & Audit</span>
               </>
             )}
           </button>
         </div>
 
         {error && (
-          <p className="mt-3 text-crimson text-sm">{error}</p>
+          <p className="mt-3 text-crimson text-sm text-center">{error}</p>
         )}
 
         {loading && (
@@ -105,7 +112,7 @@ export default function Dashboard() {
         {features.map(({ icon: Icon, title, desc }) => (
           <div
             key={title}
-            className="p-5 bg-white rounded-xl border border-gray-200 hover:border-navy/30 hover:shadow-sm transition-all"
+            className="glass-card hover:shadow-lg hover:scale-[1.02] transition-all duration-200"
           >
             <Icon className="h-8 w-8 text-navy mb-3" />
             <h3 className="font-semibold text-gray-900 mb-1">{title}</h3>

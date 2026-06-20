@@ -1,4 +1,6 @@
+import { useState, useCallback } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import Splash from './components/Splash'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import AuditResults from './pages/AuditResults'
@@ -7,6 +9,16 @@ import Visibility from './pages/Visibility'
 import CompetitiveAnalysis from './pages/CompetitiveAnalysis'
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true)
+
+  const handleSplashFinish = useCallback(() => {
+    setShowSplash(false)
+  }, [])
+
+  if (showSplash) {
+    return <Splash onFinish={handleSplashFinish} />
+  }
+
   return (
     <Layout>
       <Routes>
