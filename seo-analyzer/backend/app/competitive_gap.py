@@ -39,6 +39,48 @@ from app.vectorstore import (
 )
 
 
+# ─── Helper: Lookup SEO scores for a URL from the audit database ─────────────
+
+
+async def _get_seo_scores_for_url(url: str) -> dict:
+    """
+    Look up the most recent audit SEO scores for a given URL.
+    Returns category scores + health_score + geo_score if available.
+    """
+    try:
+        from app.database import async_session
+        from app.models import AuditResult
+        from sqlalchemy import select
+
+        # Normalize URL for matching
+        normalized = url.rstrip("/")
+
+        async with async_session() as session:
+            result = await session.execute(
+                select(AuditResult)
+                .where(AuditResult.url.contains(normalized.split("://")[-1].split("/")[0]))
+                .order_by(AuditResult.created_at.desc())
+                .limit(1)
+            )
+            audit = result.scalar_one_or_none()
+
+            if not audit:
+                return {}
+
+            return {
+                "health_score": audit.health_score or 0,
+                "technical_score": audit.technical_score or 0,
+                "content_score": audit.content_score or 0,
+                "onpage_score": audit.onpage_score or 0,
+                "schema_score": audit.schema_score or 0,
+                "performance_score": audit.performance_score or 0,
+                "security_score": audit.security_score or 0,
+                "geo_score": audit.geo_score or 0,
+            }
+    except Exception:
+        return {}
+
+
 # ─── Step 1: Embed the user query ────────────────────────────────────────────
 
 
@@ -569,4 +611,5 @@ async def run_competitive_gap_analysis(
             "competitor_relevance": comparison.get("competitor", {}).get("avg_similarity", 0),
             "depth_gap": comparison.get("depth_difference", 0),
         },
+        "seo_scores": await _get_seo_scores_for_url(my_url),
     }

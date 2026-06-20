@@ -15,8 +15,9 @@ beautifulsoup4==4.12.3
 lxml==5.3.0
 
 # Database (pure async — no greenlet/C compiler needed)
-sqlalchemy[asyncio]==2.0.36
+sqlalchemy==2.0.36
 aiosqlite==0.20.0
+greenlet==3.1.1  # pinned: pre-built wheel available for cp39-win_amd64
 
 # Utilities
 python-dotenv==1.0.1

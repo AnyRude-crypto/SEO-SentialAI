@@ -162,6 +162,11 @@ async def technical_analyzer_node(state: SEOState) -> dict:
     headers = state.get("headers", {})
     redirect_chain = state.get("redirect_chain", [])
 
+    print(f"\n[TECHNICAL] Starting analysis for: {url}")
+    print(f"[TECHNICAL] HTML available: {len(html)} chars")
+    print(f"[TECHNICAL] Headers available: {len(headers)} keys")
+    print(f"[TECHNICAL] Fetch error in state: {state.get('fetch_error')}")
+
     issues: list[dict] = []
     score = 100  # Start perfect, deduct for issues
 
@@ -253,6 +258,11 @@ async def technical_analyzer_node(state: SEOState) -> dict:
 
     # Clamp score
     score = max(0, min(100, score))
+
+    print(f"[TECHNICAL] ✅ Final score: {score}/100")
+    print(f"[TECHNICAL] Issues found: {len(issues)}")
+    for issue in issues:
+        print(f"  - [{issue.get('severity')}] {issue.get('title')}")
 
     return {
         "technical_result": {

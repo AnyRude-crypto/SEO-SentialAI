@@ -247,6 +247,17 @@ async def scorer_node(state: SEOState) -> dict:
         "security": security.get("score", 0),
     }
 
+    print(f"\n[SCORER] Individual scores:")
+    for k, v in scores.items():
+        print(f"  {k}: {v}/100")
+
+    # Weighted health score
+    health_score = sum(scores[k] * WEIGHTS[k] for k in WEIGHTS)
+    health_score = round(health_score, 1)
+
+    print(f"[SCORER] ✅ Weighted health score: {health_score}/100")
+    print(f"[SCORER] HTML length available: {len(html)} chars")
+
     # Weighted health score
     health_score = sum(scores[k] * WEIGHTS[k] for k in WEIGHTS)
     health_score = round(health_score, 1)

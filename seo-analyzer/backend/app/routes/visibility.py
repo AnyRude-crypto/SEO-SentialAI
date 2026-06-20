@@ -72,19 +72,35 @@ async def check_visibility(request: VisibilityRequest):
 
     Takes 10-30 seconds depending on URL validation.
     """
+    import traceback
+    import sys
+
+    print(f"\n{'='*60}")
+    print(f"[VISIBILITY API] POST /api/visibility")
+    print(f"  Python: {sys.executable}")
+    print(f"  Query: {request.query}")
+    print(f"  Target URL: {request.target_url}")
+    print(f"  Provider: {request.provider}")
+    print(f"  Num Results: {request.num_results}")
+    print(f"{'='*60}")
+
     # Normalize target URL
     target_url = request.target_url.strip()
     if not target_url.startswith(("http://", "https://")):
         target_url = f"https://{target_url}"
 
     try:
+        print(f"[VISIBILITY API] Running visibility check with provider={request.provider}...")
         results = await run_visibility_check(
             query=request.query.strip(),
             target_url=target_url,
             provider=request.provider,
             num_results=request.num_results,
         )
+        print(f"[VISIBILITY API] ✅ Check complete. Target found: {results.get('target_found')}, Rank: {results.get('target_rank')}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Visibility check failed: {str(e)}")
+        print(f"[VISIBILITY API] ❌ FAILED: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Visibility check failed: {type(e).__name__}: {str(e)}")
 
     return VisibilityResponse(**results)

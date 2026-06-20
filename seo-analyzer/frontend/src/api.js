@@ -76,4 +76,13 @@ export async function runCompetitiveGap({ query, my_url, competitor_urls, n_resu
   return response.data
 }
 
+/**
+ * Get predefined competitive categories with URLs.
+ * @returns {Promise<object[]>} List of categories
+ */
+export async function getCategories() {
+  const response = await api.get('/categories')
+  return response.data
+}
+
 export default api

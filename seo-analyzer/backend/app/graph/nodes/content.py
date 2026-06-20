@@ -205,7 +205,9 @@ async def content_analyzer_node(state: SEOState) -> dict:
     Analyze content quality: word count, readability, headings, E-E-A-T.
     """
     html = state.get("html", "")
+    print(f"\n[CONTENT] HTML length: {len(html)} chars")
     if not html:
+        print(f"[CONTENT] ❌ No HTML — returning score 0")
         return {"content_result": {"score": 0, "issues": [{"severity": "critical", "category": "content", "title": "No content to analyze", "description": "Page fetch failed or returned empty.", "recommendation": "Ensure the URL is accessible.", "impact": ""}]}}
 
     text = _extract_text(html)
