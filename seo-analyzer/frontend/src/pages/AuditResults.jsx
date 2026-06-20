@@ -440,7 +440,7 @@ export default function AuditResults() {
       {/* Score + Categories Row */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-8">
         {/* Score circles - SEO and GEO */}
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex items-center justify-center space-x-6">
+        <div className="glass-card flex items-center justify-center space-x-6">
           <ScoreCircle score={audit.health_score} size={120} label="SEO Score" />
           <ScoreCircle score={audit.geo?.geo_score || audit.geo_score || 0} size={120} label="GEO Score" />
         </div>
@@ -459,7 +459,7 @@ export default function AuditResults() {
       </div>
 
       {/* Issue Summary Bar */}
-      <div className="flex items-center space-x-4 mb-6 bg-white rounded-lg border border-gray-200 p-4">
+      <div className="flex items-center space-x-4 mb-6 glass-card">
         <span className="text-sm font-medium text-gray-600">Issues:</span>
         {audit.critical_count > 0 && (
           <span className="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800">

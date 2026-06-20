@@ -2,6 +2,99 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-cream text-gray-900 antialiased;
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+@layer base {
+  body {
+    background-image: linear-gradient(315deg, rgb(252, 184, 226) 0%, rgb(255, 200, 237) 20%, rgb(251, 232, 249) 40%, rgb(232, 249, 255) 60%, rgb(208, 236, 255) 80%, rgb(184, 205, 250) 100%);
+    @apply text-gray-900 antialiased font-sans;
+    min-height: 100vh;
+  }
+}
+
+@layer components {
+  /* Glassmorphism card */
+  .glass-card {
+    @apply bg-white/90 border border-white/40 rounded-2xl p-5;
+    backdrop-filter: blur(12px) saturate(180%);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  }
+
+  /* Badge pill */
+  .badge-pill {
+    @apply inline-block px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider;
+    background: #001151;
+    color: #ffffff;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Score number gradient */
+  .score-gradient-text {
+    background: linear-gradient(180deg, #6984eb 0%, #e100ff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Tag website badge */
+  .tag-website {
+    @apply inline-flex px-2 py-0.5 rounded-lg text-xs font-medium;
+    background: linear-gradient(304deg, #6984eb 0%, rgba(225, 0, 255, 0.34) 100%);
+    color: #03001a;
+  }
+
+  /* Primary button */
+  .btn-primary {
+    @apply px-6 py-3 rounded-xl font-semibold text-white border-none cursor-pointer transition-all duration-200;
+    background: #001151;
+  }
+  .btn-primary:hover {
+    background: #001e8d;
+    transform: translateY(-1px);
+  }
+  .btn-primary:disabled {
+    @apply opacity-50 cursor-not-allowed;
+    transform: none;
+  }
+
+  /* Bottom navbar glassmorphism */
+  .navbar-glass {
+    background: rgba(110, 110, 110, 0.15);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 70px;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4),
+                0 8px 32px 0 rgba(0, 0, 0, 0.15);
+  }
+
+  /* Tooltip for navbar */
+  .nav-tooltip {
+    @apply absolute bottom-full left-1/2 mb-3 px-3 py-2 rounded-lg text-sm whitespace-nowrap font-medium pointer-events-none;
+    @apply opacity-0 invisible;
+    background: #333;
+    color: #fff;
+    transform: translateX(-50%) translateY(8px);
+    transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
+  }
+  .nav-tooltip::after {
+    content: "";
+    @apply absolute top-full left-1/2;
+    transform: translateX(-50%);
+    border-width: 6px;
+    border-style: solid;
+    border-color: #333 transparent transparent transparent;
+  }
+  .nav-item:hover .nav-tooltip {
+    @apply opacity-100 visible;
+    transform: translateX(-50%) translateY(0);
+  }
 }

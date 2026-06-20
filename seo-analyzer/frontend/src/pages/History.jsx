@@ -47,7 +47,7 @@ export default function History() {
       </div>
 
       {audits.length === 0 ? (
-        <div className="text-center py-12 bg-white rounded-xl border border-gray-200">
+        <div className="text-center py-12 glass-card">
           <Clock className="h-12 w-12 text-gray-300 mx-auto mb-4" />
           <p className="text-gray-500">No audits yet. Run your first analysis!</p>
           <Link to="/" className="text-navy underline text-sm mt-2 inline-block">
@@ -55,7 +55,7 @@ export default function History() {
           </Link>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <div className="glass-card overflow-hidden !p-0">
           <table className="w-full">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>

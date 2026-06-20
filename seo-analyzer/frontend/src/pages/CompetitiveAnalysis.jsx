@@ -273,16 +273,19 @@ export default function CompetitiveAnalysis() {
   return (
     <div className="max-w-5xl mx-auto">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-navy mb-2">Competitive Analysis + AI Visibility</h1>
-        <p className="text-gray-600">
+      <header className="text-center mb-8">
+        <div className="badge-pill mb-4">Sentinel AI | Competitive Gap Engine</div>
+        <h1 className="text-3xl md:text-4xl font-bold text-navy mb-3 tracking-tight">
+          Competitive Analysis + <span className="gradient-text">AI Visibility</span>
+        </h1>
+        <p className="text-gray-500 max-w-xl mx-auto">
           Compare your content against competitors and check AI search visibility for a given query.
           Enter your URL, add competitor URLs, and provide a search query.
         </p>
-      </div>
+      </header>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-6 mb-8 shadow-sm">
+      <form onSubmit={handleSubmit} className="glass-card !p-6 mb-8">
         {/* Row 1: Query */}
         <div className="mb-5">
           <label className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -380,7 +383,7 @@ export default function CompetitiveAnalysis() {
         <button
           type="submit"
           disabled={loading || !query.trim() || !myUrl.trim() || competitorUrls.length === 0}
-          className="w-full py-3 bg-navy text-white font-semibold rounded-lg hover:bg-navy/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center space-x-2"
+          className="w-full py-3 btn-primary flex items-center justify-center space-x-2"
         >
           {loading ? (
             <>

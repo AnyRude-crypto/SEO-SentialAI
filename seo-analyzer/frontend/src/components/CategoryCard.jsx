@@ -16,7 +16,7 @@ export default function CategoryCard({ title, score, icon: Icon, details }) {
   }
 
   return (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 hover:shadow-md transition-shadow">
+    <div className="glass-card hover:shadow-lg transition-shadow">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center space-x-2">
           {Icon && <Icon className="h-5 w-5 text-navy" />}
