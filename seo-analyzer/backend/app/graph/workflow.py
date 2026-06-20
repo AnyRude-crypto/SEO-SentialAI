@@ -152,8 +152,15 @@ def create_seo_graph() -> StateGraph:
     # fetch → conditional routing
     def should_continue(state: SEOState) -> str:
         """If fetch failed, skip to scorer with empty results."""
+        fetch_error = state.get("fetch_error")
+        html_len = len(state.get("html", ""))
+        print(f"\n[ROUTING] should_continue check:")
+        print(f"  fetch_error: {fetch_error}")
+        print(f"  html length: {html_len}")
         if state.get("fetch_error"):
+            print(f"  → Routing to 'scorer' (skipping analyzers)")
             return "scorer"
+        print(f"  → Routing to 'analyze' (running all analyzers)")
         return "analyze"
 
     graph.add_conditional_edges(
@@ -286,25 +293,23 @@ async def run_audit(url: str) -> dict:
         "url": final_state.get("url", url),
         "health_score": final_state.get("health_score", 0),
         "site_type": final_state.get("site_type", "other"),
-        "site_purpose": final_state.get("site_purpose", {}),
+        "site_purpose": final_state.get("site_purpose") or {},
         "status_code": final_state.get("status_code", 0),
         "fetch_error": final_state.get("fetch_error"),
         # SEO results
-        "technical": final_state.get("technical_result", {}),
-        "content": final_state.get("content_result", {}),
-        "onpage": final_state.get("onpage_result", {}),
-        "schema_markup": final_state.get("schema_result", {}),
-        "performance": final_state.get("performance_result", {}),
-        "security": final_state.get("security_result", {}),
-        "issues": final_state.get("issues", []),
-        "recommendations": final_state.get("recommendations", []),
+        "technical": final_state.get("technical_result") or {},
+        "content": final_state.get("content_result") or {},
+        "onpage": final_state.get("onpage_result") or {},
+        "schema_markup": final_state.get("schema_result") or {},
+        "performance": final_state.get("performance_result") or {},
+        "security": final_state.get("security_result") or {},
+        "issues": final_state.get("issues") or [],
+        "recommendations": final_state.get("recommendations") or [],
         "token_usage": final_state.get("token_usage"),
         # GEO results
-        "geo": final_state.get("geo_report", {}),
+        "geo": final_state.get("geo_report") or {},
         "geo_score": final_state.get("geo_score", 0),
-        "geo_engine_scores": final_state.get("geo_engine_scores", {}),
+        "geo_engine_scores": final_state.get("geo_engine_scores") or {},
         # Final reevaluation report (before/after, downloadable)
-        "final_report": final_state.get("final_report", {}),
-        # Token usage
-        "token_usage": final_state.get("token_usage"),
+        "final_report": final_state.get("final_report") or {},
     }

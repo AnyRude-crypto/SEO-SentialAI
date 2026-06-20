@@ -44,6 +44,9 @@ async def create_audit(request: AuditRequest, db: AsyncSession = Depends(get_db)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Audit failed: {str(e)}")
 
+    if not results:
+        raise HTTPException(status_code=500, detail="Audit returned no results")
+
     # Calculate issue counts
     issues = results.get("issues", [])
     critical_count = sum(1 for i in issues if i.get("severity") == "critical")
@@ -55,12 +58,12 @@ async def create_audit(request: AuditRequest, db: AsyncSession = Depends(get_db)
     audit_record = AuditResult(
         url=url,
         health_score=results.get("health_score", 0),
-        technical_score=results.get("technical", {}).get("score", 0),
-        content_score=results.get("content", {}).get("score", 0),
-        onpage_score=results.get("onpage", {}).get("score", 0),
-        schema_score=results.get("schema_markup", {}).get("score", 0),
-        performance_score=results.get("performance", {}).get("score", 0),
-        security_score=results.get("security", {}).get("score", 0),
+        technical_score=(results.get("technical") or {}).get("score", 0),
+        content_score=(results.get("content") or {}).get("score", 0),
+        onpage_score=(results.get("onpage") or {}).get("score", 0),
+        schema_score=(results.get("schema_markup") or {}).get("score", 0),
+        performance_score=(results.get("performance") or {}).get("score", 0),
+        security_score=(results.get("security") or {}).get("score", 0),
         geo_score=results.get("geo_score", 0),
         site_type=results.get("site_type", "other"),
         results=results,

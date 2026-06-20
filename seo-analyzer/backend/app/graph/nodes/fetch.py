@@ -82,10 +82,15 @@ async def fetch_page_node(state: SEOState) -> dict:
     Returns partial state update with fetch results.
     """
     url = state["url"]
+    print(f"\n{'='*60}")
+    print(f"[FETCH] Starting fetch for: {url}")
+    print(f"{'='*60}")
 
     try:
         url = _validate_url(url)
+        print(f"[FETCH] URL validated: {url}")
     except ValueError as e:
+        print(f"[FETCH] ❌ URL validation failed: {e}")
         return {
             "url": url,
             "html": "",
@@ -119,9 +124,23 @@ async def fetch_page_node(state: SEOState) -> dict:
                     for r in response.history
                 ]
 
+            html_text = response.text
+            print(f"[FETCH] ✅ Response received:")
+            print(f"  Status: {response.status_code}")
+            print(f"  Final URL: {response.url}")
+            print(f"  Content-Type: {response.headers.get('content-type', 'N/A')}")
+            print(f"  HTML length: {len(html_text)} chars")
+            print(f"  Redirects: {len(redirect_chain)} hops")
+            if html_text:
+                print(f"  First 500 chars of HTML:")
+                print(f"  {html_text[:500]}")
+            else:
+                print(f"  ⚠️  HTML IS EMPTY!")
+            print(f"{'='*60}\n")
+
             return {
                 "url": str(response.url),
-                "html": response.text,
+                "html": html_text,
                 "status_code": response.status_code,
                 "headers": dict(response.headers),
                 "redirect_chain": redirect_chain,
@@ -129,6 +148,7 @@ async def fetch_page_node(state: SEOState) -> dict:
             }
 
     except httpx.TimeoutException:
+        print(f"[FETCH] ❌ TIMEOUT after {settings.FETCH_TIMEOUT}s")
         return {
             "url": url,
             "html": "",
@@ -138,6 +158,7 @@ async def fetch_page_node(state: SEOState) -> dict:
             "fetch_error": f"Request timed out after {settings.FETCH_TIMEOUT}s",
         }
     except httpx.ConnectError as e:
+        print(f"[FETCH] ❌ CONNECTION ERROR: {e}")
         return {
             "url": url,
             "html": "",
@@ -147,6 +168,7 @@ async def fetch_page_node(state: SEOState) -> dict:
             "fetch_error": f"Connection failed: {e}",
         }
     except Exception as e:
+        print(f"[FETCH] ❌ UNEXPECTED ERROR: {type(e).__name__}: {e}")
         return {
             "url": url,
             "html": "",

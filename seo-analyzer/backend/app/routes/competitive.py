@@ -50,6 +50,7 @@ class GapAnalysisResponse(BaseModel):
     competitor_details: dict
     recommendations: list[dict]
     summary: dict
+    seo_scores: dict = {}
 
 
 @router.post("/gap", response_model=GapAnalysisResponse)
@@ -71,22 +72,48 @@ async def run_gap_analysis(request: GapAnalysisRequest):
       so its content is stored in the vector database.
     - Competitor URLs are fetched live (no prior audit needed).
     """
+    import traceback
+    import sys
+
+    print(f"\n{'='*60}")
+    print(f"[COMPETITIVE API] POST /api/competitive/gap")
+    print(f"  Python: {sys.executable}")
+    print(f"  Query: {request.query}")
+    print(f"  My URL: {request.my_url}")
+    print(f"  Competitors: {request.competitor_urls}")
+    print(f"{'='*60}")
+
     try:
+        print("[COMPETITIVE API] Importing competitive_gap module...")
         from app.competitive_gap import run_competitive_gap_analysis
+        print("[COMPETITIVE API] ✅ Import successful")
     except ImportError as e:
+        print(f"[COMPETITIVE API] ❌ Import FAILED: {e}")
+        traceback.print_exc()
         raise HTTPException(
             status_code=503,
             detail=f"Competitive analysis not available (missing dependency): {e}",
         )
+    except Exception as e:
+        print(f"[COMPETITIVE API] ❌ Import FAILED (unexpected): {type(e).__name__}: {e}")
+        traceback.print_exc()
+        raise HTTPException(
+            status_code=503,
+            detail=f"Competitive analysis import error: {type(e).__name__}: {e}",
+        )
 
     try:
+        print("[COMPETITIVE API] Running gap analysis...")
         result = await run_competitive_gap_analysis(
             query=request.query,
             my_url=request.my_url,
             competitor_urls=request.competitor_urls,
             n_results=request.n_results,
         )
+        print(f"[COMPETITIVE API] ✅ Analysis complete. Keys: {list(result.keys()) if result else 'None'}")
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Gap analysis failed: {str(e)}")
+        print(f"[COMPETITIVE API] ❌ Analysis FAILED: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Gap analysis failed: {type(e).__name__}: {str(e)}")
 
     return GapAnalysisResponse(**result)

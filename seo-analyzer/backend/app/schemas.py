@@ -50,8 +50,8 @@ class SEOIssue(BaseModel):
     severity: Severity
     category: str  # technical, content, onpage, schema, performance, security
     title: str
-    description: str
-    recommendation: str
+    description: str = ""
+    recommendation: str = ""
     impact: str = ""  # How this affects rankings
 
 
@@ -65,7 +65,7 @@ class TechnicalResult(BaseModel):
     redirects: dict = {}
     https: dict = {}
     mobile_friendly: dict = {}
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 class ContentResult(BaseModel):
@@ -75,7 +75,7 @@ class ContentResult(BaseModel):
     headings: dict = {}
     eeat_signals: dict = {}
     thin_content: bool = False
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 class OnPageResult(BaseModel):
@@ -86,7 +86,7 @@ class OnPageResult(BaseModel):
     images: dict = {}
     internal_links: dict = {}
     external_links: dict = {}
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 class SchemaResult(BaseModel):
@@ -94,7 +94,7 @@ class SchemaResult(BaseModel):
     schemas_found: list[dict] = []
     validation_errors: list[str] = []
     suggestions: list[str] = []
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 class PerformanceResult(BaseModel):
@@ -105,7 +105,7 @@ class PerformanceResult(BaseModel):
     fcp: dict = {}  # First Contentful Paint
     ttfb: dict = {}  # Time to First Byte
     page_size: dict = {}
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 class SecurityResult(BaseModel):
@@ -113,7 +113,7 @@ class SecurityResult(BaseModel):
     https: dict = {}
     headers: dict = {}
     mixed_content: list[str] = []
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
 
 
 # ─── GEO Result Schemas ───────────────────────────────────────────────────────
@@ -196,7 +196,7 @@ class AuditResponse(BaseModel):
 
     # Overall
     health_score: float = 0
-    site_type: SiteType = SiteType.OTHER
+    site_type: str = "other"
     site_purpose: dict = {}
 
     # Category results
@@ -216,7 +216,7 @@ class AuditResponse(BaseModel):
     final_report: dict = {}
 
     # Aggregated issues
-    issues: list[SEOIssue] = []
+    issues: list[dict] = []
     critical_count: int = 0
     high_count: int = 0
     medium_count: int = 0
