@@ -642,29 +642,44 @@ export default function CompetitiveAnalysis() {
                     </thead>
                     <tbody className="divide-y divide-gray-100">
                       {visibilityResults.results?.map((item, i) => {
-                        const isTarget = item.url?.toLowerCase().includes(
-                          visibilityResults.target_url?.replace(/https?:\/\//, '').replace(/\/$/, '').toLowerCase()
+                        const normalizeForMatch = (u) => {
+                          if (!u) return ''
+                          return u.toLowerCase().replace(/https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '').trim()
+                        }
+                        const targetNorm = normalizeForMatch(visibilityResults.target_url || myUrl)
+                        const itemNorm = normalizeForMatch(item.url || '')
+                        const isTarget = targetNorm && itemNorm && (
+                          itemNorm.includes(targetNorm) || targetNorm.includes(itemNorm)
                         )
-                        const isCompetitor = competitorUrls.some(cu =>
-                          item.url?.toLowerCase().includes(cu.replace(/https?:\/\//, '').replace(/\/$/, '').toLowerCase())
-                        )
+                        const isCompetitor = competitorUrls.some(cu => {
+                          const cuNorm = normalizeForMatch(cu)
+                          return cuNorm && itemNorm && (itemNorm.includes(cuNorm) || cuNorm.includes(itemNorm))
+                        })
                         return (
-                          <tr key={i} className={isTarget ? 'bg-green-50 font-medium' : isCompetitor ? 'bg-orange-50' : 'hover:bg-gray-50'}>
+                          <tr key={i} className={
+                            isTarget
+                              ? 'bg-green-100 font-semibold border-l-4 border-l-green-500'
+                              : isCompetitor
+                              ? 'bg-orange-100 font-medium border-l-4 border-l-orange-400'
+                              : 'hover:bg-gray-50'
+                          }>
                             <td className="px-4 py-3">
                               <span className={`inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold ${
-                                isTarget ? 'bg-green-600 text-white' : isCompetitor ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-700'
+                                isTarget ? 'bg-green-600 text-white ring-2 ring-green-300' : isCompetitor ? 'bg-orange-500 text-white ring-2 ring-orange-300' : 'bg-gray-200 text-gray-700'
                               }`}>{item.rank}</span>
                             </td>
                             <td className="px-4 py-3">
-                              <a href={item.url} target="_blank" rel="noopener noreferrer" className="hover:underline text-navy">
-                                {item.url?.length > 45 ? item.url.substring(0, 45) + '...' : item.url}
-                              </a>
-                              {isTarget && <span className="ml-2 px-2 py-0.5 text-xs bg-green-600 text-white rounded-full">YOU</span>}
-                              {isCompetitor && <span className="ml-2 px-2 py-0.5 text-xs bg-orange-500 text-white rounded-full">COMPETITOR</span>}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <a href={item.url} target="_blank" rel="noopener noreferrer" className={`hover:underline ${isTarget ? 'text-green-800 font-bold' : isCompetitor ? 'text-orange-800 font-bold' : 'text-navy'}`}>
+                                  {item.url?.length > 45 ? item.url.substring(0, 45) + '...' : item.url}
+                                </a>
+                                {isTarget && <span className="px-2.5 py-1 text-xs bg-green-600 text-white rounded-full font-bold shadow-sm">✓ YOUR SITE</span>}
+                                {isCompetitor && <span className="px-2.5 py-1 text-xs bg-orange-500 text-white rounded-full font-bold shadow-sm">⚔ COMPETITOR</span>}
+                              </div>
                             </td>
-                            <td className="px-4 py-3 text-gray-600 max-w-xs truncate">{item.reason}</td>
+                            <td className={`px-4 py-3 max-w-xs truncate ${isTarget ? 'text-green-800' : isCompetitor ? 'text-orange-800' : 'text-gray-600'}`}>{item.reason}</td>
                             <td className="px-4 py-3 text-center">
-                              {item.valid ? <CheckCircle className="h-4 w-4 text-green-500 inline" /> : <AlertTriangle className="h-4 w-4 text-amber-500 inline" />}
+                              {item.valid ? <CheckCircle className={`h-4 w-4 inline ${isTarget ? 'text-green-600' : 'text-green-500'}`} /> : <AlertTriangle className="h-4 w-4 text-amber-500 inline" />}
                             </td>
                           </tr>
                         )

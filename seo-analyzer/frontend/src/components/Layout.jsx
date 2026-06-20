@@ -11,9 +11,9 @@ export default function Layout({ children }) {
   ]
 
   return (
-    <div className="min-h-screen pb-32">
-      {/* Main Content with mac-open animation */}
-      <main className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-10 animate-mac-open">
+    <div className="min-h-screen pb-32 animate-mac-open">
+      {/* Main Content */}
+      <main className="w-full max-w-[1200px] mx-auto px-6 sm:px-8 lg:px-10 py-10">
         {children}
       </main>
 
