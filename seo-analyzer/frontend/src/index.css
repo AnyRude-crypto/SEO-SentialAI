@@ -113,7 +113,6 @@ background-size: cover;
   align-items: center;
   z-index: 9999; /* Keeps it on top */
   
-  
 }
 
 .loader-overlay h2{

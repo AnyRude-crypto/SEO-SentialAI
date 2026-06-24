@@ -11,6 +11,7 @@ export default function Layout({ children }) {
   ]
 
   return (
+    <div>
     <div className="min-h-screen pb-32 animate-mac-open">
       {/* Main Content */}
       <main className="w-full max-w-[1200px] mx-auto px-6 sm:px-8 lg:px-10 py-10">
@@ -29,7 +30,9 @@ export default function Layout({ children }) {
       </p>
 
       {/* Bottom Navigation Bar */}
-      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[700px] z-50 navbar-glass py-3 px-6">
+      
+    </div>
+    <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[700px] z-50 navbar-glass py-3 px-6">
         <ul className="flex items-center justify-center gap-10 md:gap-16 list-none m-0 p-0">
           {navItems.map(({ path, label, icon }) => {
             const isActive = location.pathname === path
